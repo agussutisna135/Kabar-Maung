@@ -997,7 +997,28 @@
             margin-top: 32px;
             font-size: 0.85rem;
         }
-    </style>
+    
+/* KabarMaung Admin */
+.admin-entry{margin:10px auto 0;display:inline-flex;gap:8px;align-items:center;background:#0b63ce;color:#fff;border:0;border-radius:8px;padding:10px 14px;font-weight:800;cursor:pointer}
+.km-admin-backdrop{position:fixed;inset:0;background:#071426cc;z-index:5000;display:none;overflow:auto;padding:18px}
+.km-admin-backdrop.open{display:block}
+.km-admin-box{max-width:720px;margin:5vh auto;background:var(--bg-kartu);color:var(--teks-utama);border:1px solid var(--garis);border-radius:16px;padding:18px;box-shadow:0 20px 60px #0005}
+.km-admin-box h2{margin:0 0 12px;font-size:1.25rem}
+.km-admin-box label{display:block;font-size:.82rem;font-weight:700;margin:10px 0 5px}
+.km-admin-box input,.km-admin-box textarea,.km-admin-box select{width:100%;padding:11px;border:1px solid var(--garis);border-radius:8px;background:var(--bg-sekunder);color:var(--teks-utama);font:inherit}
+.km-admin-box textarea{min-height:130px;resize:vertical}
+.km-admin-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.km-admin-actions button,.km-admin-list button{border:0;border-radius:8px;padding:10px 13px;background:var(--biru-utama);color:#fff;font-weight:700;cursor:pointer}
+.km-admin-actions .secondary{background:var(--bg-sekunder);color:var(--teks-utama);border:1px solid var(--garis)}
+.km-admin-list{border-top:1px solid var(--garis);margin-top:12px;padding-top:12px}
+.km-admin-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--garis)}
+.km-admin-item span{font-size:.85rem;overflow-wrap:anywhere}
+.km-admin-item button{margin-left:5px;padding:7px 9px;font-size:.75rem}
+.km-admin-item .delete{background:#dc2626}
+.km-admin-status{font-size:.85rem;color:var(--teks-sekunder);margin:8px 0}
+@media(max-width:480px){.km-admin-backdrop{padding:8px}.km-admin-box{margin:2vh auto;padding:14px}.km-admin-item{align-items:flex-start;flex-direction:column}}
+
+</style>
 </head>
 <body>
 
@@ -1296,6 +1317,9 @@
         <p style="margin-top:6px; opacity:0.75;">&copy; 2026 KabarMaung.my.id. Seluruh hak cipta dilindungi.</p>
     </footer>
 
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script>
         const articles = [
             {
@@ -1715,5 +1739,6 @@
         renderNews();
         renderPoll();
     </script>
+    <script src="firebase-admin.js"></script>
 </body>
 </html>
