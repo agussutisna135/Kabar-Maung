@@ -1000,23 +1000,23 @@
     
 /* KabarMaung Admin */
 .admin-entry{margin:10px auto 0;display:inline-flex;gap:8px;align-items:center;background:#0b63ce;color:#fff;border:0;border-radius:8px;padding:10px 14px;font-weight:800;cursor:pointer}
-.km-admin-backdrop{position:fixed;inset:0;background:#071426cc;z-index:5000;display:none;overflow:auto;padding:18px}
-.km-admin-backdrop.open{display:block}
-.km-admin-box{max-width:720px;margin:5vh auto;background:var(--bg-kartu);color:var(--teks-utama);border:1px solid var(--garis);border-radius:16px;padding:18px;box-shadow:0 20px 60px #0005}
-.km-admin-box h2{margin:0 0 12px;font-size:1.25rem}
-.km-admin-box label{display:block;font-size:.82rem;font-weight:700;margin:10px 0 5px}
-.km-admin-box input,.km-admin-box textarea,.km-admin-box select{width:100%;padding:11px;border:1px solid var(--garis);border-radius:8px;background:var(--bg-sekunder);color:var(--teks-utama);font:inherit}
-.km-admin-box textarea{min-height:130px;resize:vertical}
-.km-admin-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-.km-admin-actions button,.km-admin-list button{border:0;border-radius:8px;padding:10px 13px;background:var(--biru-utama);color:#fff;font-weight:700;cursor:pointer}
-.km-admin-actions .secondary{background:var(--bg-sekunder);color:var(--teks-utama);border:1px solid var(--garis)}
-.km-admin-list{border-top:1px solid var(--garis);margin-top:12px;padding-top:12px}
-.km-admin-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--garis)}
-.km-admin-item span{font-size:.85rem;overflow-wrap:anywhere}
-.km-admin-item button{margin-left:5px;padding:7px 9px;font-size:.75rem}
-.km-admin-item .delete{background:#dc2626}
-.km-admin-status{font-size:.85rem;color:var(--teks-sekunder);margin:8px 0}
-@media(max-width:480px){.km-admin-backdrop{padding:8px}.km-admin-box{margin:2vh auto;padding:14px}.km-admin-item{align-items:flex-start;flex-direction:column}}
+.kmAdminBackdrop{position:fixed;inset:0;background:#071426cc;z-index:5000;display:none;overflow:auto;padding:18px}
+.kmAdminBackdrop.open{display:block}
+.kmAdminBox{max-width:720px;margin:5vh auto;background:var(--bg-kartu);color:var(--teks-utama);border:1px solid var(--garis);border-radius:16px;padding:18px;box-shadow:0 20px 60px #0005}
+.kmAdminBox h2{margin:0 0 12px;font-size:1.25rem}
+.kmAdminBox label{display:block;font-size:.82rem;font-weight:700;margin:10px 0 5px}
+.kmAdminBox input,.kmAdminBox textarea,.kmAdminBox select{width:100%;padding:11px;border:1px solid var(--garis);border-radius:8px;background:var(--bg-sekunder);color:var(--teks-utama);font:inherit}
+.kmAdminBox textarea{min-height:130px;resize:vertical}
+.kmAdminActions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.kmAdminActions button,.kmAdminList button,.kmItem button{border:0;border-radius:8px;padding:10px 13px;background:var(--biru-utama);color:#fff;font-weight:700;cursor:pointer}
+.kmAdminActions .secondary{background:var(--bg-sekunder);color:var(--teks-utama);border:1px solid var(--garis)}
+.kmAdminList{border-top:1px solid var(--garis);margin-top:12px;padding-top:12px}
+.kmItem{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--garis)}
+.kmItem span{font-size:.85rem;overflow-wrap:anywhere}
+.kmItem button{margin-left:5px;padding:7px 9px;font-size:.75rem}
+.kmItem .delete{background:#dc2626}
+.kmStatus{font-size:.85rem;color:var(--teks-sekunder);margin:8px 0}
+@media(max-width:480px){.kmAdminBackdrop{padding:8px}.kmAdminBox{margin:2vh auto;padding:14px}.kmItem{align-items:flex-start;flex-direction:column}}
 
 </style>
 </head>
@@ -1415,9 +1415,11 @@
         let userVoted = localStorage.getItem("km_voted") || null;
 
         function renderNews() {
+            window.kmRenderRemote = renderNews;
             const container = document.getElementById("newsContainer");
             const keyword = document.getElementById("searchInput").value.toLowerCase().trim();
-            const filtered = articles.filter(a => {
+            const allArticles = [...articles, ...(window.kmRemoteArticles || [])];
+            const filtered = allArticles.filter(a => {
                 const matchCat = currentCategory === "Semua" || a.category === currentCategory;
                 const matchKey = a.title.toLowerCase().includes(keyword) || a.excerpt.toLowerCase().includes(keyword) || a.category.toLowerCase().includes(keyword);
                 return matchCat && matchKey;
@@ -1509,7 +1511,7 @@
 
         function openSavedModal() {
             const list = document.getElementById("savedListContainer");
-            const savedArticles = articles.filter(a => savedIds.includes(a.id));
+            const savedArticles = [...articles, ...(window.kmRemoteArticles || [])].filter(a => savedIds.includes(a.id));
             if (savedArticles.length === 0) {
                 list.innerHTML = `<p style="color:var(--teks-sekunder); font-size:0.9rem;">Belum ada berita yang disimpan. Tekan tombol <strong>Simpan</strong> pada artikel untuk menyimpannya di sini.</p>`;
             } else {
@@ -1527,7 +1529,7 @@
         }
 
         function openArticle(id) {
-            const art = articles.find(a => a.id === id);
+            const art = [...articles, ...(window.kmRemoteArticles || [])].find(a => a.id === id);
             if (!art) return;
             const artComments = commentsData[id] || [
                 { name: "BobotohCibiru", text: "Mantap Maung Bandung! Pertahankan tren positif sampai juara!" }
