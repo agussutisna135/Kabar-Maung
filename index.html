@@ -2170,37 +2170,102 @@
       };
 
       window.kmApplyImageCrop = async function() {
-        if (!kmEditorImage) return status("Pilih gambar terlebih dahulu.");
-        if (!storage) return status("Firebase Storage belum aktif. Aktifkan Storage di Firebase Console dan muat ulang halaman.");
-        const canvas = document.getElementById("kmCropCanvas");
         const cropStatus = document.getElementById("kmCropStatus");
-        if (!canvas) return;
-        const finish = () => new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.88));
+        const setCropMessage = (message) => { if (cropStatus) cropStatus.textContent = message; };
+        if (!kmEditorImage) return status("Pilih gambar terlebih dahulu.");
+        if (!storage) return status("Firebase Storage belum aktif. Periksa konfigurasi Storage lalu muat ulang halaman.");
+        const user = auth?.currentUser;
+        if (!user || user.uid !== ADMIN_UID) {
+          return status("Sesi admin tidak valid. Silakan login ulang sebelum mengunggah gambar.");
+        }
+        const canvas = document.getElementById("kmCropCanvas");
+        if (!canvas) return status("Area crop gambar tidak ditemukan.");
+
         try {
-          if (cropStatus) cropStatus.textContent = "Menyiapkan gambar…";
-          const blob = await finish();
-          if (!blob) throw new Error("Browser tidak dapat memproses gambar.");
-          const fileName = "berita-" + Date.now() + ".jpg";
-          const ref = storage.ref().child("berita/" + ADMIN_UID + "/" + fileName);
-          const task = ref.put(blob, {
+          setCropMessage("Menyiapkan gambar 16:9…");
+          const blob = await new Promise((resolve, reject) => {
+            if (typeof canvas.toBlob !== "function") {
+              reject(new Error("Browser tidak mendukung pemrosesan gambar. Perbarui browser atau gunakan Chrome."));
+              return;
+            }
+            canvas.toBlob(result => {
+              if (result && result.size > 0) resolve(result);
+              else reject(new Error("Hasil crop kosong. Coba pilih ulang gambar."));
+            }, "image/jpeg", 0.86);
+          });
+
+          if (!blob.type || blob.type !== "image/jpeg") {
+            throw new Error("Format hasil crop tidak valid. Silakan ulangi proses crop.");
+          }
+          if (blob.size > 5 * 1024 * 1024) {
+            throw new Error("Ukuran hasil crop melebihi 5 MB. Kurangi zoom atau gunakan gambar sumber yang lebih kecil.");
+          }
+
+          const bucket = storage.app?.options?.storageBucket;
+          if (!bucket) {
+            throw new Error("Alamat bucket Firebase Storage belum diatur pada firebaseConfig.storageBucket.");
+          }
+
+          const fileName = "berita-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + ".jpg";
+          const objectPath = "berita/" + user.uid + "/" + fileName;
+          const fileRef = storage.ref().child(objectPath);
+          const metadata = {
             contentType: "image/jpeg",
-            customMetadata: { uploadedBy: ADMIN_UID, purpose: "news-image" }
+            cacheControl: "public,max-age=31536000",
+            customMetadata: { uploadedBy: user.uid, purpose: "news-image" }
+          };
+
+          setCropMessage("Mengunggah gambar… 0%");
+          const task = fileRef.put(blob, metadata);
+          const snapshot = await new Promise((resolve, reject) => {
+            task.on(
+              firebase.storage.TaskEvent.STATE_CHANGED,
+              snap => {
+                const total = snap.totalBytes || blob.size || 1;
+                const percent = Math.min(100, Math.round((snap.bytesTransferred / total) * 100));
+                setCropMessage("Mengunggah gambar… " + percent + "%");
+              },
+              reject,
+              () => resolve(task.snapshot)
+            );
           });
-          task.on("state_changed", snap => {
-            const percent = Math.round((snap.bytesTransferred / snap.totalBytes) * 100);
-            if (cropStatus) cropStatus.textContent = "Mengunggah gambar… " + percent + "%";
-          });
-          const snapshot = await task;
+
+          setCropMessage("Mengambil alamat gambar…");
           const url = await snapshot.ref.getDownloadURL();
+          if (!url || !/^https?:\/\//i.test(url)) {
+            throw new Error("Firebase tidak mengembalikan URL gambar yang valid.");
+          }
+
           const field = document.getElementById("kmImage");
           if (field) field.value = url;
           kmSetImagePreview(url);
           window.kmCloseImageEditor();
-          status("Gambar berhasil dipotong dan diunggah. Tekan Simpan Berita untuk menyimpan artikel.");
+          status("Gambar berhasil diunggah. Sekarang tekan Simpan Berita untuk menyimpan artikel.");
         } catch (err) {
-          console.error("Upload gambar gagal:", err);
-          if (cropStatus) cropStatus.textContent = "Upload gagal: " + (err.message || "Periksa Firebase Storage Rules.");
-          status("Upload gambar gagal: " + (err.message || "Periksa Firebase Storage dan Storage Rules."));
+          console.error("Upload gambar gagal:", {
+            code: err?.code || "unknown",
+            message: err?.message || String(err),
+            serverResponse: err?.serverResponse || null,
+            bucket: storage?.app?.options?.storageBucket || null
+          });
+
+          const code = err?.code || "";
+          let friendly = err?.message || "Kesalahan tidak diketahui.";
+          if (code.includes("unauthorized") || code.includes("unauthenticated")) {
+            friendly = "Sesi login admin berakhir. Login ulang, lalu coba upload kembali.";
+          } else if (code.includes("permission-denied")) {
+            friendly = "Firebase Storage menolak akses. Periksa Storage Rules agar admin yang login boleh menulis ke folder berita.";
+          } else if (code.includes("bucket-not-found") || code.includes("object-not-found")) {
+            friendly = "Bucket Firebase Storage tidak ditemukan. Periksa nama bucket pada Firebase Console dan firebaseConfig.";
+          } else if (code.includes("quota-exceeded")) {
+            friendly = "Kuota atau batas layanan Firebase Storage telah tercapai. Periksa paket dan penggunaan project Firebase.";
+          } else if (code.includes("retry-limit-exceeded") || code.includes("canceled")) {
+            friendly = "Upload terputus atau dibatalkan. Periksa koneksi internet lalu coba lagi.";
+          } else if (code.includes("unknown")) {
+            friendly = "Firebase mengembalikan storage/unknown. Periksa koneksi, bucket Storage, status layanan/billing Firebase, dan Storage Rules. Detail teknis dicatat di Console browser.";
+          }
+          setCropMessage("Upload gagal (" + (code || "error") + "): " + friendly);
+          status("Upload gambar gagal: " + friendly);
         }
       };
 
